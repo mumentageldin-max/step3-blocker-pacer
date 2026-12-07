@@ -302,9 +302,9 @@ window.Pacer = (() => {
   function releaseWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
 
   /* ---------- nav ---------- */
-  /* Six places, each with its colour. On a phone they sit in three columns: the day · the blocks · the cases —
-     the test on the top row, its review right under it. */
-  const NAV = [["day", "./day.html", "Day"], ["block", "./", "Block"], ["review", "./review.html", "Block review"], ["ccs", "./ccs.html", "CCS case"], ["ccsr", "./ccs.html#review", "CCS review"], ["stats", "./stats.html", "Stats"]];
+  /* Seven places, each with its colour. On a phone the first six sit in three columns: the day · the blocks · the cases —
+     the test on the top row, its review right under it — and EEG · Libenson takes a full row under them. */
+  const NAV = [["day", "./day.html", "Day"], ["block", "./", "Block"], ["review", "./review.html", "Block review"], ["ccs", "./ccs.html", "CCS case"], ["ccsr", "./ccs.html#review", "CCS review"], ["stats", "./stats.html", "Stats"], ["eeg", "./eeg.html", "EEG · Libenson"]];
   function renderNav(active) {
     const el = document.getElementById("pnav");
     if (!el) return;
