@@ -3,7 +3,7 @@
    Holds the pacer's upcoming events while the page is hidden and shows them as notifications (best effort:
    the browser may stop an idle worker, so the page re-checks on return). Bump VERSION whenever a page changes
    so installed copies pick up the update. */
-const VERSION = "pacer-v33";
+const VERSION = "pacer-v35";
 const FONT_CACHE = "pacer-fonts";
 const SHELL = [
   "./",
@@ -21,6 +21,8 @@ const SHELL = [
   "./manifest-ccs.webmanifest",
   "./manifest-day.webmanifest",
   "./manifest-eeg.webmanifest",
+  "./fellow.html",
+  "./manifest-fellow.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
@@ -40,7 +42,11 @@ const SHELL = [
   "./icons/eeg-192.png",
   "./icons/eeg-512.png",
   "./icons/eeg-maskable-512.png",
-  "./icons/eeg-apple-touch-icon.png"
+  "./icons/eeg-apple-touch-icon.png",
+  "./icons/fellow-192.png",
+  "./icons/fellow-512.png",
+  "./icons/fellow-maskable-512.png",
+  "./icons/fellow-apple-touch-icon.png"
 ];
 
 self.addEventListener("install", event => {

@@ -1,5 +1,7 @@
 # Step 3 Pacer — Day, Block, Review, CCS, Stats and EEG · Libenson
 
+**New, Dec 2026: Fellow Day** (`fellow.html`) — the epilepsy fellowship day as one big Now card (what to do, a shrinking time pie, Done), Next, and the whole day: wake-up and bathroom routine, leave-by alarms, pre-rounding, rounds by the week's EEG attending, clinic, family time, the kids' week, Libenson slots, and the bedtime fiber / MiraLAX. Its own install icon; settings and ticks sync through the same gist token (file `fellowship-day.json`). Reminders while the app is open or in the background; Google Calendar carries the fixed alarms to every device and the Galaxy Watch.
+
 Six pages, one installable app:
 
 - **EEG · Libenson** (`eeg.html`, since Dec 6, 2026) — the study pacer for Libenson, *Practical Approach to Electroencephalography*, 2nd ed. (14 chapters, titles as Elsevier lists them, each with a short Arabic line). Built the way the Step 3 plan worked: the same thing at the same time, and nothing that counts what is left (no pages left, no percent, no finish date).
