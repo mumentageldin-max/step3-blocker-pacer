@@ -93,7 +93,7 @@ details p,details li{color:var(--soft)}
 <details open>
 <summary>This week and this day</summary>
 <div class="set">
-<label>EEG attending this week <select id="att"><option value="lab">Dr. Labiner · 8:00</option><option value="kaf">Dr. Kafka · 8:00</option><option value="tor9">Dr. Torres · 9:00</option><option value="tor8">Dr. Torres · 8:30</option><option value="dem">Dr. Dempster · 8:00</option></select></label>
+<label>EEG attending <select id="att"><option value="auto">Automatic, from the residency schedule</option><option value="lab">Dr. Labiner · 8:00</option><option value="kaf">Dr. Kafka · 8:00</option><option value="tor9">Dr. Torres · 9:00</option><option value="tor8">Dr. Torres · 8:30</option><option value="dem">Dr. Dempster · 8:00</option></select></label>
 <label>This morning I am <select id="place"><option value="H">At the hospital (rounds)</option><option value="R">Reading from home</option></select></label>
 <label>Clinic site <select id="site"><option value="N">North Campus</option><option value="S">South Campus</option></select></label>
 <label>Wake-up <select id="same"><option value="1">Same time every workday (best for ADHD)</option><option value="0">Later when rounds start later</option></select></label>
@@ -122,8 +122,8 @@ details p,details li{color:var(--soft)}
 const LS="fellowday.v1",FILE="fellowship-day.json",SYNCKEY="step3pacer.sync.v1";
 const rd=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const DEF={att:"lab",site:{},place:{},same:"1",ready:"90",pre:"45",ticks:{},at:0};
-let S=Object.assign({},DEF,rd(LS,{}));
+const DEF={att:"auto",site:{},place:{},same:"1",ready:"90",pre:"45",ticks:{},at:0};
+let S=Object.assign({},DEF,rd(LS,{}));if(!S.v2){S.att="auto";S.v2=1}
 const save=()=>{S.at=Date.now();wr(LS,S);schedulePush()};
 const syncEl=document.getElementById("sync");
 const cfg=()=>rd(SYNCKEY,{})||{};
@@ -159,7 +159,14 @@ tor9:{n:"Dr. Torres",r:540,e:660,tip:"Starts later and teaches the most. Bring o
 tor8:{n:"Dr. Torres",r:510,e:660,tip:"Starts later and teaches the most. Bring one question a day."},
 dem:{n:"Dr. Dempster",r:480,e:660,tip:"Best teacher. Ask Dr. Dempster to walk you through one tracing a day."}};
 const CLINIC={2:"Dr. Torres",3:"Dr. Labiner",4:"Dr. Labiner",5:"Dr. Torres"};
-const KIDS={1:["Amir: therapy 10:30–11:30"],2:["Daycare 8:00–3:00"],3:["Daycare 8:00–3:00"],4:["Amir: therapy 10:30–11:30"],5:["Daycare 8:00–3:00"]};
+const KIDS={1:["Amir: therapy 10:30–11:30 · your wife takes him"],2:["Daycare 8:00–3:00 · your wife"],3:["Daycare 8:00–3:00 · your wife"],4:["Amir: therapy 10:30–11:30 · your wife takes him"],5:["Daycare 8:00–3:00 · your wife"]};
+/* EEG attending by week (Monday), from the 2026-2027 Resident Schedule, On Call tab, EEG Attending column */
+const EEGW={"2026-11-30":"kaf","2026-12-07":"tor9","2026-12-14":"lab","2026-12-21":"tor9","2026-12-28":"tor9","2027-01-04":"lab","2027-01-11":"kaf","2027-01-18":"dem","2027-01-25":"lab","2027-02-01":"dem","2027-02-08":"tor9","2027-02-15":"kaf","2027-02-22":"tor9","2027-03-01":"kaf","2027-03-08":"dem","2027-03-15":"lab","2027-03-22":"kaf","2027-03-29":"dem","2027-04-05":"tor9","2027-04-12":"lab","2027-04-19":"dem","2027-04-26":"kaf","2027-05-03":"tor9","2027-05-10":"lab","2027-05-17":"dem","2027-05-24":"tor9","2027-05-31":"dem","2027-06-07":"kaf","2027-06-14":"tor9","2027-06-21":"kaf","2027-06-28":"tor9"};
+/* residents on their EEG elective, by week (Monday), from the Schedule tab */
+const RES={"2027-01-04":"Dr. Bains","2027-03-08":"Dr. Deatherage","2027-03-29":"Dr. Alsakka","2027-05-24":"Dr. Sidhu"};
+const monday=d=>{const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(m)};
+const attOf=d=>S.att!=="auto"?S.att:(EEGW[monday(d)]||"lab");
+const resOf=d=>RES[monday(d)]||"";
 const it=(t,k,title,note,guess)=>({t,k,title,note:note||"",guess:!!guess});
 const placeOf=d=>S.place[ymd(d)]||([2,3,4].includes(d.getDay())?"H":"R");
 const siteOf=d=>S.site[ymd(d)]||"N";
@@ -167,7 +174,7 @@ const g=()=>+S.ready,pre=()=>+S.pre;
 const workWake=()=>480-pre()-30-g();
 function wakeFor(d){const w=d.getDay();if(w===0||w===6)return w===6&&!onWeekend(d)?540-g():480-g();
  if(S.same==="1")return workWake();
- return placeOf(d)==="H"?ATTS[S.att].r-pre()-30-g():480-g()}
+ return placeOf(d)==="H"?ATTS[attOf(d)].r-pre()-30-g():480-g()}
 function morning(st,d,until){const a=[it(st,"home","Wake up + warm drink","Alarm across the room. Lights on. Warm water or tea."),
  it(st+5,"food","Small breakfast + vitamins","Sit down. Eating gets your bowels moving."),
  it(st+15,"home","Bathroom: 30 minutes, no rush","Protected time. Nobody rushes you."),
@@ -177,18 +184,18 @@ function night(d){const n=new Date(d);n.setDate(d.getDate()+1);const lo=Math.min
  return[it(lo-60,"home","Launch pad, 10 minutes","Clothes out, lunch packed, vitamins by your keys, bag at the door, phone charging across the room."),
  it(lo-15,"home",pill(d)+" + a full glass of water","Tonight is "+pill(d)+" night. Then teeth, then bed."),it(lo,"rest","Lights out","7.5 hours before the next wake-up.")]}
 function build(d){
- const w=d.getDay(),a=ATTS[S.att],W=wakeFor(d),L=[];let tip="";
+ const w=d.getDay(),a=ATTS[attOf(d)],W=wakeFor(d),L=[];let tip="";const rs=resOf(d);
  if(w===0||w===6){const on=onWeekend(d);
   if(on){L.push(...morning(W,d,480),it(480,"eeg","EEG reading from home","Open until 10 PM. Start now, finish early."),it(720,"food","Lunch with the family"),it(780,"family","Family time","No book this weekend. That's the plan, not skipping."));tip="On weekend: reading from home."}
   else if(w===6){L.push(...morning(W,d,540),it(540,"study","Libenson: start a new chapter","5 sprints of 25 minutes, 5-minute breaks. Long break after the third."),it(690,"family","Family day","The rest of the day is yours and theirs."));tip="Off weekend."}
   else{L.push(...morning(W,d,W+g()),it(W+g(),"family","Family day","Rest. No EEG, no book."));tip="Off weekend."}
-  if(w===0)L.push(it(1215,"home","Sunday setup, 10 minutes","Who is the EEG attending this week? Pick it below. Check clinic sites. Pack for Monday."));
+  if(w===0)L.push(it(1215,"home","Sunday setup, 10 minutes","The app already knows this week's EEG attending from the residency schedule. Check clinic sites and hospital vs home mornings. Pack for Monday."));
   return{L:L.concat(night(d)),tip}}
  const H=placeOf(d)==="H",south=siteOf(d)==="S",clinic=w!==1;
- if(H){const Lv=a.r-pre()-30,leaveC=south?735:745,eat=Math.min(Math.max(south?700:710,a.e),clinic?leaveC-10:720),short=clinic&&a.e>=leaveC-35;tip=a.tip;
+ if(H){const Lv=a.r-pre()-30,leaveC=south?735:745,eat=Math.min(Math.max(south?700:710,a.e),clinic?leaveC-10:720),short=clinic&&a.e>=leaveC-35;tip=a.tip+(rs?" Resident with you this week: "+rs+". Have them pre-read 2 overnight EEGs and present to you before rounds. You check first, then the attending. Give them one short topic a day to teach back.":"");
   L.push(...morning(W,d,Lv-15),it(Lv-15,"eeg","Glance at the EMU list","5 minutes. Who came in overnight?"),it(Lv-5,"home","Door check","Badge, keys, phone, lunch."),
   it(Lv,"move","Leave home. Hard stop.","30 minutes: 15 drive, 10 parking, 5 walk."),
-  it(Lv+30,"eeg","Arrive. Pre-round.","See your EMU patients, put orders in, read overnight EEGs, all before "+a.n+" comes in."),
+  it(Lv+30,"eeg","Arrive. Pre-round.","See your EMU patients, put orders in, read overnight EEGs, all before "+a.n+" comes in."+(rs?" "+rs+" pre-reads 2 EEGs with you.":"")),
   it(a.r,"eeg","EEG rounds with "+a.n,"Usually done by about "+fmt(a.e)+".",true));
   if(a.e<eat-20)L.push(it(a.e,"eeg","Reports: 25-minute sprints","Write each one right after you read it."));
   L.push(it(eat,"food",short?"Quick lunch, 10 minutes":"Eat lunch",short?"Late rounds. Eat what you packed. Don't skip it.":"Eat now, not in the car."));
@@ -230,7 +237,7 @@ function render(){
  <div class="acts"><button type="button" class="done" id="doneBtn">${ticks.includes(c.id)?"✓ Done":"Done ✓"}</button></div></div>${pie(isToday&&c.t<=nm?frac:1,c.k)}`;
  if(lastCur!==null&&lastCur!==c.id){nowEl.classList.remove("pulse");void nowEl.offsetWidth;nowEl.classList.add("pulse")}lastCur=c.id;
  const ne=$("next");if(n){ne.style.setProperty("--k",`var(--${n.k})`);ne.innerHTML=`<span style="color:var(--soft);font-weight:900">NEXT</span><time>${fmt(n.t)}</time><b>${n.title}</b>${isToday&&c.t<=nm?`<span style="color:var(--soft)">in ${Math.max(0,Math.ceil(n.t-nm))} min</span>`:""}`;ne.hidden=false}else ne.hidden=true;
- $("kids").innerHTML=(KIDS[wd]||[]).map(k=>`<span class="chip">👧 ${k}</span>`).join("")+`<span class="chip info">${FULL[wd]} · ${wd===0||wd===6?(onWeekend(sel)?"On weekend":"Off weekend"):(placeOf(sel)==="H"?"Hospital · "+ATTS[S.att].n:"Home reading")}</span>`;
+ $("kids").innerHTML=(KIDS[wd]||[]).map(k=>`<span class="chip">👧 ${k}</span>`).join("")+`<span class="chip info">${FULL[wd]} · ${wd===0||wd===6?(onWeekend(sel)?"On weekend":"Off weekend"):(placeOf(sel)==="H"?"Hospital":"Home reading")}</span><span class="chip info">EEG week: ${ATTS[attOf(sel)].n}</span>${resOf(sel)?`<span class="chip info">Resident: ${resOf(sel)}</span>`:""}`;
  $("tip").innerHTML=p.tip?`<div class="tip">${p.tip}</div>`:"";
  $("list").innerHTML=p.L.map((x,i)=>`<li style="--k:var(--${x.k})" class="${i===ci&&isToday?"cur":""} ${ticks.includes(x.id)?"ok":""}"><time>${fmt(x.t)}</time><div><b>${x.title}</b>${x.note?`<p>${x.note}</p>`:""}${x.guess?'<span class="g">my guess</span>':""}</div><button type="button" class="tick" data-id="${x.id}" aria-label="Done: ${x.title}">✓</button></li>`).join("");
  $("doneBtn").onclick=()=>{toggle(c.id,true);chime("done")};
