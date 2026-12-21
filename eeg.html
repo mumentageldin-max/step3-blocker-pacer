@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EEG · Libenson</title>
+<meta name="description" content="The EEG study pacer for Libenson's Practical Approach to Electroencephalography: today's session from your study blocks, a focus timer with breaks, a chapter card with a mnemonic and an Arabic line, and the sessions you kept.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F5F8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E141B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EEG">
+<link rel="manifest" href="./manifest-eeg.webmanifest">
+<link rel="icon" href="./icons/eeg-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/eeg-apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Martian+Mono:wght@500;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap">
+<link rel="stylesheet" href="./shared.css">
+<style>
+/* EEG · Libenson. One big action per screen, big type, one colour per kind of session:
+   one section = amber · finish the chapter = violet · new chapter = teal · extra = blue. Nothing here counts what is left. */
+body[data-page="eeg"]{font-size:18px}
+:root{--k-section:#B86E00;--k-finish:#7A3DB8;--k-new:#0A7C84;--k-extra:#2458D6;--k-warm:#B4307E;--ar:"Noto Naskh Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--k-section:#F2B13F;--k-finish:#B08CF0;--k-new:#3FC9D0;--k-extra:#7EA2FF;--k-warm:#F07FB8}}
+:root[data-theme="dark"]{--k-section:#F2B13F;--k-finish:#B08CF0;--k-new:#3FC9D0;--k-extra:#7EA2FF;--k-warm:#F07FB8}
+.k-section{--k:var(--k-section)} .k-finish{--k:var(--k-finish)} .k-new{--k:var(--k-new)} .k-extra{--k:var(--k-extra)} .k-warm{--k:var(--k-warm)}
+.ar{font-family:var(--ar);direction:rtl;unicode-bidi:isolate;text-align:right}
+
+.hero{border-top:8px solid var(--k,var(--page))!important}
+.kindtag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--k);color:var(--on-c);font-weight:700;font-size:15px;letter-spacing:.04em;text-transform:uppercase;justify-self:start}
+.when{margin:0;font-size:17px;color:var(--muted);font-weight:700}
+.job{margin:0;font-size:28px;line-height:1.2;font-weight:700;text-wrap:balance}
+.job em{font-style:normal;color:var(--k)}
+.chline{margin:0;font-size:19px;line-height:1.3}
+.chline .ar{display:block;font-size:20px;color:var(--muted);margin-top:4px}
+.tiny{margin:0;padding:12px 14px;border-radius:12px;background:var(--bg);border:2px dashed var(--k);font-size:17px;line-height:1.4}
+.tiny b{color:var(--k)}
+.lastline{margin:0;font-size:16px;color:var(--muted)}
+.lastline b{color:var(--fg)}
+button.go{background:var(--k);border-color:var(--k);color:var(--on-c);min-height:84px;font-size:24px;border-radius:16px}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btnrow button{flex:1 1 140px}
+button.quiet{background:transparent;color:var(--muted);border-style:dashed;font-size:16px}
+.extrapick{display:flex;gap:8px;flex-wrap:wrap}
+.extrapick button{flex:1 1 90px;font-size:18px}
+
+/* the running session */
+.clock{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:clamp(76px,22vw,132px);line-height:1;font-weight:700;text-align:center;margin:4px 0 0;color:var(--segc)}
+.seglabel{margin:0;text-align:center;font-size:26px;font-weight:700;color:var(--segc)}
+.segsub{margin:0;text-align:center;font-size:17px;color:var(--muted)}
+.run{--segc:var(--k)}
+.run[data-seg="break"]{--segc:var(--good)}
+.run[data-seg="recap"]{--segc:var(--k-warm)}
+.run[data-seg="paused"]{--segc:var(--muted)}
+.segbar{display:flex;gap:4px;height:16px}
+.segbar i{flex:var(--w) 1 0;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.segbar i[data-t="focus"]{background:color-mix(in srgb,var(--k) 25%,transparent)}
+.segbar i[data-t="break"]{background:color-mix(in srgb,var(--good) 25%,transparent)}
+.segbar i[data-t="recap"]{background:color-mix(in srgb,var(--k-warm) 25%,transparent)}
+.segbar i b{position:absolute;inset:0 auto 0 0;width:var(--f);background:var(--segc)}
+.segbar i[data-t="focus"] b{background:var(--k)} .segbar i[data-t="break"] b{background:var(--good)} .segbar i[data-t="recap"] b{background:var(--k-warm)}
+.prompt{margin:0;padding:12px 14px;border-radius:12px;background:var(--bg);font-size:18px;line-height:1.4;text-align:center;text-wrap:balance}
+button.danger{border-color:var(--crit);color:var(--crit)}
+
+/* the end of a session */
+.field{display:grid;gap:6px;font-weight:700;font-size:17px}
+.field small{font-weight:400;color:var(--muted);font-size:14px}
+.field input,.field textarea,.field select{font:inherit;font-weight:400;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.field textarea{min-height:76px;resize:vertical}
+.field .ar{font-family:var(--ar);font-size:21px}
+.toggle{display:flex;align-items:center;gap:12px;padding:14px;border:2px solid var(--line);border-radius:14px;font-weight:700;font-size:19px;cursor:pointer}
+.toggle input{width:28px;height:28px;accent-color:var(--k)}
+.toggle:has(input:checked){border-color:var(--good);background:var(--good-bg);color:var(--good)}
+.cheer{margin:0;font-size:24px;font-weight:700;color:var(--good);text-align:center;text-wrap:balance}
+
+/* the habit */
+.streak{display:flex;align-items:center;gap:16px}
+.streak b{font-family:var(--font-num);font-size:60px;line-height:1;color:var(--page)}
+.streak span{font-weight:700;font-size:19px;line-height:1.25}
+.streak span small{display:block;font-weight:400;color:var(--muted);font-size:15px}
+.weeks{display:grid;gap:6px}
+.wk{display:grid;grid-template-columns:62px repeat(7,minmax(0,1fr));gap:5px;align-items:center}
+.wk .wl{font-size:13px;color:var(--muted);font-weight:700}
+.wk.head span{font-size:13px;color:var(--muted);text-align:center;font-weight:700}
+.dc{height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:15px;border:2px solid transparent;color:var(--muted);background:transparent}
+.dc[data-s="plan"]{border-color:var(--k);color:var(--k);border-style:dashed}
+.dc[data-s="today"]{border-color:var(--k);color:var(--k);border-width:3px}
+.dc[data-s="done"]{background:var(--k);color:var(--on-c)}
+.dc[data-s="extra"]{background:var(--k-extra);color:var(--on-c)}
+.dc[data-s="missed"]{background:var(--line2);color:var(--muted)}
+.dc[data-s="skip"]{background:var(--line2);color:var(--muted);text-decoration:line-through}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;background:var(--k)}
+
+/* the chapter card */
+.chcard{border-left:8px solid var(--chc)}
+.chhead{display:flex;align-items:baseline;gap:12px}
+.chnum{font-family:var(--font-num);font-size:34px;font-weight:700;color:var(--chc);line-height:1}
+.chtitle{font-size:20px;font-weight:700;line-height:1.25}
+.chtitle .ar{display:block;font-size:19px;font-weight:400;color:var(--muted);margin-top:3px}
+.saved{font-size:14px;color:var(--good);font-weight:700;min-height:1em}
+
+/* the book */
+.book{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.book li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2)}
+.book li:last-child{border-bottom:0}
+.book li > i{align-self:stretch;border-radius:5px;background:var(--chc)}
+.book .t{font-weight:700;font-size:17px;line-height:1.25}
+.book .t .ar{display:block;font-weight:400;font-size:17px;color:var(--muted)}
+.book .t small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.book li[data-done="1"] .t{color:var(--muted)}
+.book li[data-cur="1"] .t::before{content:"Now · ";color:var(--chc)}
+.book .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.book .acts button{min-height:44px;font-size:14px;padding:8px 10px}
+.book .acts button[aria-pressed="true"]{background:var(--good);color:var(--on-good);border-color:var(--good)}
+.slist{list-style:none;margin:0;padding:0}
+.slist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:15px}
+.slist li:last-child{border-bottom:0}
+.slist button{min-height:36px;font-size:13px;padding:4px 10px}
+.note{font-size:14px;color:var(--muted);margin:0}
+.livestatus{font-size:13px;color:var(--muted)}
+.livestatus.bad{color:var(--crit)}
+.set{display:grid;gap:12px}
+.set .formrow label{display:grid;gap:4px;font-size:15px;font-weight:700}
+.set select{font:inherit;font-size:17px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+@media (min-width:820px) and (min-height:520px){ .job{font-size:32px} }
+</style>
+</head>
+<body data-page="eeg">
+<main class="wrap">
+  <header class="top full">
+    <h1>EEG · Libenson</h1>
+    <p class="tag">Practical Approach to Electroencephalography, 2nd ed. · same thing, same time, every block</p>
+  </header>
+  <nav id="pnav" aria-label="Pacer pages" class="full"></nav>
+  <div id="breakBand" class="full" hidden></div>
+
+  <div class="colL">
+    <!-- today: what this session is, or the running session, or the end of a session -->
+    <section class="card hero" id="today" aria-live="polite"></section>
+
+    <!-- the chapter card: one line, a mnemonic, the Arabic line -->
+    <section class="card chcard" id="chcard"></section>
+  </div>
+
+  <div class="colR">
+    <section class="card" id="habit"></section>
+
+    <details class="fold" id="bookFold">
+      <summary>The book · chapters</summary>
+      <div style="padding-bottom:14px;display:grid;gap:10px">
+        <p class="note">Tick a chapter when you finish it. "Study next" picks which chapter today's session is about.</p>
+        <ul class="book" id="book"></ul>
+      </div>
+    </details>
+
+    <details class="fold" id="logFold">
+      <summary>Sessions kept</summary>
+      <div style="padding-bottom:14px"><ul class="slist" id="slist"></ul></div>
+    </details>
+
+    <details class="fold" id="setFold">
+      <summary>Settings</summary>
+      <div class="set" style="padding-bottom:14px">
+        <div class="formrow">
+          <label>Focus stretch<select id="setFocus"><option value="20">20 min</option><option value="25">25 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="50">50 min</option></select></label>
+          <label>Break<select id="setBrk"><option value="5">5 min</option><option value="10">10 min</option></select></label>
+        </div>
+        <p class="note">Your blocks (on your calendar until June 30): Tue · Wed · Thu 8:00–8:30 PM = one section · Mon 2:00–3:30 PM = finish the chapter · every other Saturday 9:00–11:30 AM (your weekends off) = new chapter. The last 5 minutes of every session are for the chapter card.</p>
+        <div id="bgSet"></div>
+        <div class="btnrow">
+          <button type="button" class="small" id="exportBtn">Export EEG data</button>
+          <button type="button" class="small" id="importBtn">Import</button>
+          <input type="file" id="importFile" accept="application/json" hidden>
+        </div>
+        <p class="livestatus" id="liveStatus"></p>
+        <p class="note">Progress moves between your Fold, iPad and iMac with the same sync token as the Step 3 pages (Stats → Sync across devices).</p>
+      </div>
+    </details>
+    <p class="note" id="installNote">Install: on the Fold, ⋮ → Install app; on the iPad, Share → Add to Home Screen; on the iMac, File → Add to Dock.</p>
+  </div>
+</main>
+
+<script src="./shared.js"></script>
+<script>
+(() => {
+"use strict";
+const P = window.Pacer, $ = id => document.getElementById(id), esc = P.esc;
+const KEY = "step3pacer.eeg.v1";
+
+/* ---------- the book (2nd edition, 2024; titles as Elsevier lists them) ---------- */
+const CH = [
+  [1, "Introduction to Electroencephalography", "مقدمة في تخطيط كهربية الدماغ"],
+  [2, "Visual Analysis of the EEG: Wakefulness, Drowsiness, and Sleep", "القراءة البصرية للتخطيط: اليقظة والنعاس والنوم"],
+  [3, "Introduction to Commonly Used Terms in Electroencephalography", "المصطلحات الشائعة في تخطيط الدماغ"],
+  [4, "Electroencephalographic Localization", "تحديد موضع النشاط في التخطيط"],
+  [5, "Electroencephalographic Electrodes, Channels, and Montages and How They Are Chosen", "الأقطاب والقنوات والمونتاج وكيف نختارها"],
+  [6, "Electroencephalographic Artifacts", "الإشارات الدخيلة (الشوائب) في التخطيط"],
+  [7, "Filters in the Electroencephalogram", "المرشِّحات (الفلاتر) في التخطيط"],
+  [8, "The Structure and Philosophy of the EEG Report", "بناء تقرير التخطيط وفلسفته"],
+  [9, "The Abnormal EEG", "التخطيط غير الطبيعي"],
+  [10, "The EEG in Epilepsy", "التخطيط في الصرع"],
+  [11, "Normal Variants in the Electroencephalogram", "المتغيرات الطبيعية في التخطيط"],
+  [12, "EEG Patterns in Stupor and Coma", "أنماط التخطيط في الذهول والغيبوبة"],
+  [13, "The Electroencephalogram of the Newborn", "تخطيط دماغ حديثي الولادة"],
+  [14, "A Brief Introduction to Invasive EEG Monitoring for Epilepsy Surgery", "مقدمة موجزة في المراقبة الغازية لجراحة الصرع"]
+];
+const CHC = ["#2458D6", "#0A7C84", "#7A3DB8", "#B86E00", "#167A4E", "#B4307E", "#B8262F"];      // a colour per chapter, in turn
+const chColor = n => CHC[(n - 1) % CHC.length];
+const chTitle = n => (CH[n - 1] || [n, "Chapter " + n, ""])[1];
+const chAr = n => (CH[n - 1] || [n, "", ""])[2];
+
+/* ---------- the blocks (as on his calendar) ---------- */
+const FIRST_SAT = "2026-12-12", FIRST_DAY = "2026-12-12", LAST_DAY = "2027-06-30", WEEKS_FROM = "2026-12-07";
+const KIND = {
+  section: { name: "One section", min: 30, at: [20, 0] },
+  finish:  { name: "Finish the chapter", min: 90, at: [14, 0] },
+  newch:   { name: "New chapter", min: 150, at: [9, 0] },
+  extra:   { name: "Extra session", min: 30, at: null }
+};
+const KCLS = { section: "k-section", finish: "k-finish", newch: "k-new", extra: "k-extra", warm: "k-warm" };
+const LETTER = { section: "S", finish: "F", newch: "N", extra: "+" };
+function dayDate(key) { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); }
+function keyOf(d) { return P.todayKey(d); }
+function addDays(key, n) { const d = dayDate(key); d.setDate(d.getDate() + n); return keyOf(d); }
+function daysBetween(a, b) { return Math.round((dayDate(b) - dayDate(a)) / 86400000); }
+function planFor(key) {                                   // → { kind, min, at, warm } or null
+  if (key < FIRST_DAY || key > LAST_DAY) return null;
+  const wd = dayDate(key).getDay();
+  if (wd === 6) { const n = daysBetween(FIRST_SAT, key); if (n >= 0 && n % 14 === 0) return { kind: "newch", min: 150, at: KIND.newch.at, warm: key === FIRST_SAT }; return null; }
+  if (wd === 1 && key >= "2026-12-14") return { kind: "finish", min: 90, at: KIND.finish.at };
+  if ((wd === 2 || wd === 3 || wd === 4) && key >= "2026-12-15") return { kind: "section", min: 30, at: KIND.section.at };
+  return null;
+}
+function nextPlan(fromKey) { for (let i = 0; i < 21; i++) { const k = addDays(fromKey, i); const p = planFor(k); if (p) return { key: k, plan: p }; } return null; }
+function clockOf(at) { if (!at) return ""; const h = at[0], m = at[1]; return ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + (h < 12 ? " AM" : " PM"); }
+function dayName(key, long) { return dayDate(key).toLocaleDateString(undefined, long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short" }); }
+const study = () => P.studyDay(Date.now());                // the day turns at 4:00 AM, like the rest of the pacer
+
+/* ---------- state ---------- */
+function blank() {
+  return { v: 1, chapters: { "1": { done: true, upd: 1 }, "2": { done: true, upd: 1 } },        // read in the autumn; untick if you want them back
+    notes: {}, cur: null, curUpd: 0, sessions: [], gone: {}, skips: {}, run: null, runUpd: 0,
+    settings: { focus: 25, brk: 5 }, setUpd: 0, updatedAt: 0 };
+}
+function norm(s) {
+  const b = blank(); s = (s && typeof s === "object") ? s : {};
+  const o = Object.assign(b, s);
+  ["chapters", "notes", "gone", "skips"].forEach(k => { if (!o[k] || typeof o[k] !== "object") o[k] = {}; });
+  if (!Array.isArray(o.sessions)) o.sessions = [];
+  o.settings = Object.assign({ focus: 25, brk: 5 }, o.settings || {});
+  return o;
+}
+let S = norm(P.readJSON(KEY, null));
+let liveReady = false;
+function persist(touch) { S.updatedAt = Date.now(); P.writeJSON(KEY, S); if (touch !== false && liveReady) P.live.touch(); }
+
+/* merge: nothing ticked, written or measured on either device is lost */
+function newer(a, b, f) { return ((a && a[f || "upd"]) || 0) >= ((b && b[f || "upd"]) || 0) ? a : b; }
+function mergeEeg(a, b) {
+  a = norm(a); b = norm(b);
+  const m = norm({});
+  ["chapters", "notes", "skips"].forEach(k => {
+    m[k] = {};
+    new Set(Object.keys(a[k]).concat(Object.keys(b[k]))).forEach(id => { const x = a[k][id], y = b[k][id]; m[k][id] = !x ? y : !y ? x : newer(x, y); });
+  });
+  m.gone = Object.assign({}, b.gone, a.gone);
+  const byId = {};
+  a.sessions.concat(b.sessions).forEach(s => { if (!s || !s.id || m.gone[s.id]) return; byId[s.id] = byId[s.id] ? newer(byId[s.id], s) : s; });
+  m.sessions = Object.keys(byId).map(k => byId[k]).sort((x, y) => (x.startAt || 0) - (y.startAt || 0));
+  const cr = (a.curUpd || 0) >= (b.curUpd || 0) ? a : b; m.cur = cr.cur; m.curUpd = cr.curUpd || 0;
+  const rr = (a.runUpd || 0) >= (b.runUpd || 0) ? a : b; m.run = rr.run; m.runUpd = rr.runUpd || 0;
+  const sr = (a.setUpd || 0) >= (b.setUpd || 0) ? a : b; m.settings = sr.settings; m.setUpd = sr.setUpd || 0;
+  m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
+  return m;
+}
+function canon(s) { const c = Object.assign({}, norm(s)); delete c.updatedAt; return JSON.stringify(c, Object.keys(c).sort()); }
+
+/* ---------- chapters ---------- */
+function isDone(n) { return !!(S.chapters[n] && S.chapters[n].done); }
+function curCh() {
+  if (S.cur && !isDone(S.cur)) return S.cur;
+  for (let i = 1; i <= CH.length; i++) if (!isDone(i)) return i;
+  return S.cur || CH.length;                              // every chapter ticked: stay on the last one chosen (the book is yours to reread)
+}
+function chStarted(n) { return S.sessions.some(s => s.ch === n); }
+function nextAfter(n) { for (let i = n + 1; i <= CH.length; i++) if (!isDone(i)) return i; return null; }
+function lastStop(n) { const l = S.sessions.filter(s => s.ch === n && s.stop).slice(-1)[0]; return l ? l.stop : ""; }
+
+/* ---------- sessions, skips, streak ---------- */
+function doneOn(key) { return S.sessions.filter(s => s.day === key); }
+function isSkipped(key) { const k = S.skips[key]; return !!(k && k.on); }
+function streak() {                                       // planned sessions kept in a row, newest first; a "not today" and today's open block do not break it, extras add to it
+  const today = study(); let n = 0;
+  for (let key = today, i = 0; key >= FIRST_DAY && i < 400; key = addDays(key, -1), i++) {
+    const p = planFor(key), got = doneOn(key).length > 0;
+    if (got) { n += 1; continue; }
+    if (!p) continue;
+    if (key === today || isSkipped(key)) continue;
+    break;
+  }
+  return n;
+}
+
+/* ---------- the timer: wall-clock based, so a hidden app or another device picks it up where it is ---------- */
+function buildSegs(min) {
+  const F = +S.settings.focus || 25, B = +S.settings.brk || 5, R = 5, segs = [];
+  let rem = Math.max(5, min - R);
+  while (rem > 0) {
+    const f = Math.min(F, rem); segs.push({ t: "focus", min: f }); rem -= f;
+    if (rem >= B + 10) { segs.push({ t: "break", min: B }); rem -= B; }
+    else if (rem > 0) { segs[segs.length - 1].min += rem; rem = 0; }
+  }
+  segs.push({ t: "recap", min: R });
+  return segs;
+}
+function runElapsed(r, now) { now = now || Date.now(); const until = r.pausedAt || now; return Math.max(0, (until - r.startAt - (r.pausedMs || 0)) / 1000); }
+function runTotal(r) { return r.segs.reduce((a, s) => a + s.min * 60, 0); }
+function runPos(r, now) {                                  // → { i, seg, left, into, over }
+  let el = runElapsed(r, now), acc = 0;
+  for (let i = 0; i < r.segs.length; i++) {
+    const d = r.segs[i].min * 60;
+    if (el < acc + d) return { i, seg: r.segs[i], left: acc + d - el, into: el - acc, over: false };
+    acc += d;
+  }
+  return { i: r.segs.length, seg: null, left: 0, into: 0, over: true };
+}
+function focusDone(r, now) {                               // minutes of reading and card actually done
+  let el = runElapsed(r, now), acc = 0, f = 0;
+  r.segs.forEach(s => { const d = s.min * 60, part = Math.max(0, Math.min(d, el - acc)); if (s.t !== "break") f += part; acc += d; });
+  return Math.round(f / 60);
+}
+let fired = -1;                                            // the segment whose start has already chimed on this device
+function setRun(r) { S.run = r; S.runUpd = Date.now(); persist(); }
+function startRun(kind, min, slotKey, warm) {
+  P.audioInit();
+  const ch = curCh();
+  const r = { id: P.newId(), kind, ch, min, slot: slotKey || "", warm: !!warm, startAt: Date.now(), pausedAt: 0, pausedMs: 0, segs: buildSegs(min), ending: false };
+  fired = 0; setRun(r);
+  P.sfx("start"); P.keepAwake(); P.bg.runStart("EEG · " + KIND[kind].name);
+  render();
+}
+function pauseRun() { const r = S.run; if (!r) return; if (r.pausedAt) { r.pausedMs += Date.now() - r.pausedAt; r.pausedAt = 0; } else r.pausedAt = Date.now(); setRun(r); render(); }
+function addFive() { const r = S.run; if (!r) return; const p = runPos(r); if (p.over) { r.segs.push({ t: "focus", min: 5 }); } else r.segs[p.i].min += 5; setRun(r); render(); }
+function skipSeg() { const r = S.run; if (!r) return; const p = runPos(r); if (p.over) return; r.segs[p.i].min = Math.max(0, p.into) / 60; setRun(r); tick(); render(); }
+function endRun() { const r = S.run; if (!r) return; r.ending = true; r.endAt = r.endAt || Date.now(); if (!r.pausedAt) r.pausedAt = r.endAt; setRun(r); P.releaseWake(); P.bg.runEnd(); render(); }
+function discardRun() { S.run = null; S.runUpd = Date.now(); persist(); P.releaseWake(); P.bg.runEnd(); P.notifDisarm(); render(); }
+function saveRun(stop, chDone, line) {
+  const r = S.run; if (!r) return;
+  const day = P.studyDay(r.startAt);
+  const sess = { id: r.id, day, startAt: r.startAt, endAt: r.endAt || Date.now(), min: focusDone(r, r.endAt), kind: r.kind, ch: r.ch, stop: (stop || "").trim(), line: (line || "").trim(), upd: Date.now() };
+  S.sessions.push(sess);
+  if (chDone) { S.chapters[r.ch] = { done: true, at: Date.now(), upd: Date.now() }; if (S.cur === r.ch) { S.cur = null; S.curUpd = Date.now(); } }
+  if (S.skips[day] && S.skips[day].on) S.skips[day] = { on: false, upd: Date.now() };
+  S.run = null; S.runUpd = Date.now(); persist(); P.notifDisarm();
+  justSaved = { at: Date.now(), chDone: !!chDone, ch: r.ch };
+  render();
+}
+let justSaved = null;
+
+function tick() {
+  const r = S.run;
+  if (!r || r.ending) return;
+  const p = runPos(r);
+  if (fired < 0) fired = p.i;                              // a run that arrived from storage or the other device: no chime for what already passed
+  if (p.i > fired && !document.hidden) {
+    const seg = p.seg;
+    if (p.over) { P.sfx("day"); P.vibrate([300, 120, 300, 120, 600]); }
+    else if (seg.t === "break") { P.sfx("stand"); P.vibrate([200, 100, 200]); }
+    else if (seg.t === "recap") { P.sfx("dayPart"); P.vibrate([200, 100, 200]); }
+    else { P.sfx("resume"); P.vibrate([200, 100, 200]); }
+    fired = p.i;
+    if (p.over) { endRun(); return; }
+    render(); return;
+  }
+  if (p.over && !r.ending) { fired = p.i; endRun(); return; }
+  paintClock();
+}
+function upcoming(r) {                                     // the chimes ahead, for notifications while hidden
+  const ev = []; let acc = 0; const base = r.startAt + (r.pausedMs || 0);
+  r.segs.forEach((s, i) => {
+    if (i > 0) ev.push({ at: base + acc * 1000, tag: "eeg-" + i, title: s.t === "break" ? "Break · stand up" : s.t === "recap" ? "Chapter card time" : "Back to the book", body: s.t === "break" ? s.min + " minutes. Water, stretch, no phone." : s.t === "recap" ? "5 minutes: one line, a mnemonic, the Arabic line." : "Pick up at the next heading." });
+    acc += s.min * 60;
+  });
+  ev.push({ at: base + acc * 1000, tag: "eeg-end", title: "EEG session done", body: "Write where you stopped and save it.", important: true });
+  return ev;
+}
+document.addEventListener("visibilitychange", () => {
+  const r = S.run;
+  if (document.hidden) { if (r && !r.ending && !r.pausedAt) P.notifArm(upcoming(r)); }
+  else { P.notifDisarm(); if (r && !r.ending) { const p = runPos(r); if (p.i > fired && fired >= 0) { P.sfx(p.over ? "day" : "resume"); fired = p.i; if (p.over) endRun(); } } render(); }
+});
+
+/* ---------- render ---------- */
+function render() { renderToday(); renderCard(); renderHabit(); renderBook(); renderLog(); }
+
+function renderToday() {
+  const el = $("today"), r = S.run;
+  if (r) return r.ending ? renderEnd(el, r) : renderRun(el, r);
+  const today = study(), p = planFor(today), done = doneOn(today);
+  const ch = curCh(), started = chStarted(ch), nx = nextAfter(ch);
+  let html = "", cls = "";
+  if (justSaved && Date.now() - justSaved.at < 15 * 60000) {
+    const s = streak();
+    html += '<p class="cheer">' + (justSaved.chDone ? "Chapter " + justSaved.ch + " finished. " : "") + "Session kept. That's " + s + " in a row.</p>";
+  }
+  if (p && !done.length && !isSkipped(today)) {
+    cls = KCLS[p.warm ? "warm" : p.kind];
+    const job = p.warm ? "Skim Chapters 1–2 for 20 minutes, then start <em>Chapter " + ch + "</em>"
+      : p.kind === "section" ? "Read <em>one section</em> of Chapter " + ch
+      : p.kind === "finish" ? "Finish <em>Chapter " + ch + "</em>"
+      : (started && nx ? "Finish Chapter " + ch + ", then start <em>Chapter " + nx + "</em>" : "Start <em>Chapter " + ch + "</em>");
+    const tiny = p.warm ? "<b>First 2 minutes:</b> open eBooks+ → Libenson → Chapter 1. Only the headings and the figures. No notes yet."
+      : "<b>First 2 minutes:</b> open eBooks+ → Libenson → Chapter " + ch + (lastStop(ch) ? ", at <b>" + esc(lastStop(ch)) + "</b>" : "") + ". Read the next heading. That's all the start needs.";
+    html += '<span class="kindtag">' + esc(p.warm ? "Warm-up + new chapter" : KIND[p.kind].name) + "</span>" +
+      '<p class="when">Today · ' + clockOf(p.at) + " · " + p.min + " min</p>" +
+      '<p class="job">' + job + "</p>" +
+      '<p class="chline">Ch ' + ch + " · " + esc(chTitle(ch)) + '<span class="ar" lang="ar">' + esc(chAr(ch)) + "</span></p>" +
+      '<p class="tiny">' + tiny + "</p>" +
+      '<button type="button" class="go" id="goBtn">Start · ' + p.min + " min</button>" +
+      '<div class="btnrow"><button type="button" class="quiet" id="skipBtn">Not today (on call, family…)</button></div>';
+    el.className = "card hero " + cls; el.innerHTML = html;
+    $("goBtn").onclick = () => startRun(p.kind, p.min, today, p.warm);
+    $("skipBtn").onclick = () => { S.skips[today] = { on: true, upd: Date.now() }; persist(); render(); };
+    return;
+  }
+  /* nothing planned right now: the next block, and an extra session if he wants one */
+  const nxp = nextPlan(done.length || isSkipped(today) || !p ? addDays(today, 1) : today);
+  cls = "k-extra";
+  if (!justSaved && done.length) html += '<p class="cheer">Today\'s block is done.</p>';
+  if (isSkipped(today) && !done.length) html += '<p class="lastline">Today is set aside. <button type="button" class="small" id="unskipBtn">Bring it back</button></p>';
+  if (nxp) {
+    const np = nxp.plan;
+    html += '<span class="kindtag ' + KCLS[np.warm ? "warm" : np.kind] + '">Next · ' + esc(np.warm ? "Warm-up + new chapter" : KIND[np.kind].name) + "</span>" +
+      '<p class="job">' + esc(dayName(nxp.key, true)) + " · " + clockOf(np.at) + "</p>" +
+      '<p class="chline">Ch ' + ch + " · " + esc(chTitle(ch)) + '<span class="ar" lang="ar">' + esc(chAr(ch)) + "</span></p>";
+  } else html += '<p class="job">No block on the calendar ahead.</p>';
+  const last = S.sessions.slice(-1)[0];
+  if (last) html += '<p class="lastline">Last time: <b>' + esc(dayName(last.day)) + " · Ch " + last.ch + "</b>" + (last.stop ? " · stopped at <b>" + esc(last.stop) + "</b>" : "") + "</p>";
+  html += '<p class="note">Feel like reading now? An extra session counts too.</p><div class="extrapick"><button type="button" data-m="15">15 min</button><button type="button" data-m="30">30 min</button><button type="button" data-m="60">60 min</button></div>';
+  el.className = "card hero " + cls; el.innerHTML = html;
+  el.querySelectorAll(".extrapick button").forEach(b => b.onclick = () => startRun("extra", +b.dataset.m, ""));
+  const ub = $("unskipBtn"); if (ub) ub.onclick = () => { S.skips[today] = { on: false, upd: Date.now() }; persist(); render(); };
+}
+
+function segName(t) { return t === "break" ? "Break · stand up" : t === "recap" ? "Chapter card" : "Focus · read"; }
+function segHint(t, r) {
+  if (t === "break") return "Water, stretch, look away from the screen. The book stays open where you are.";
+  if (t === "recap") return "Fill the chapter card below: one line in your words, a mnemonic, the Arabic line.";
+  if (r.warm && runElapsed(r) < 20 * 60) return "Chapters 1–2: headings, figures and bold words only. At 20:00, move to Chapter " + r.ch + ".";
+  if (r.kind === "section") return "One section. Stop at the next heading, even if you want more.";
+  return "Read in order. Stuck on a figure for more than 3 minutes? Mark it and move on.";
+}
+function renderRun(el, r) {
+  const p = runPos(r), t = r.pausedAt ? "paused" : (p.seg ? p.seg.t : "recap");
+  el.className = "card hero run " + KCLS[r.warm ? "warm" : r.kind]; el.dataset.seg = t;
+  const fN = r.segs.filter(s => s.t === "focus").length, fI = r.segs.slice(0, p.i + 1).filter(s => s.t === "focus").length;
+  el.innerHTML =
+    '<span class="kindtag">' + esc(KIND[r.kind].name) + " · Ch " + r.ch + "</span>" +
+    '<p class="seglabel" id="segLabel">' + (r.pausedAt ? "Paused" : segName(p.seg.t)) + "</p>" +
+    '<p class="clock" id="clock" role="timer">' + P.fmt(Math.ceil(p.left)) + "</p>" +
+    '<p class="segsub" id="segSub">' + (p.seg && p.seg.t === "focus" ? "Focus " + fI + " of " + fN : p.seg && p.seg.t === "break" ? "back to the book at " + P.fmtClock(Date.now() + p.left * 1000) : "last 5 minutes") + "</p>" +
+    '<div class="segbar" id="segBar">' + r.segs.map((s, i) => '<i data-t="' + s.t + '" style="--w:' + s.min + '"><b style="--f:0%"></b></i>').join("") + "</div>" +
+    '<p class="prompt">' + segHint(p.seg ? p.seg.t : "recap", r) + "</p>" +
+    '<div class="btnrow"><button type="button" id="pauseBtn">' + (r.pausedAt ? "Resume" : "Pause") + '</button>' +
+    '<button type="button" id="plusBtn">+5 min</button>' +
+    (p.seg && p.seg.t === "break" ? '<button type="button" id="skipSegBtn">Skip break</button>' : "") + "</div>" +
+    '<div class="btnrow"><button type="button" class="danger" id="endBtn">End session</button></div>';
+  $("pauseBtn").onclick = pauseRun; $("plusBtn").onclick = addFive;
+  const sk = $("skipSegBtn"); if (sk) sk.onclick = skipSeg;
+  let armed = 0;
+  $("endBtn").onclick = e => { if (Date.now() - armed < 4000) { endRun(); return; } armed = Date.now(); e.target.textContent = "Tap again to end"; setTimeout(() => { if ($("endBtn")) $("endBtn").textContent = "End session"; }, 4000); };
+  paintClock();
+}
+function paintClock() {
+  const r = S.run; if (!r || r.ending) return;
+  const p = runPos(r), c = $("clock"); if (!c) return;
+  c.textContent = P.fmt(Math.ceil(p.left));
+  let el = runElapsed(r), acc = 0;
+  const bars = document.querySelectorAll("#segBar i b");
+  r.segs.forEach((s, i) => { const d = s.min * 60, f = Math.max(0, Math.min(1, (el - acc) / d)); if (bars[i]) bars[i].style.setProperty("--f", (f * 100).toFixed(1) + "%"); acc += d; });
+  document.title = (r.pausedAt ? "Paused" : P.fmt(Math.ceil(p.left))) + " · EEG";
+}
+function renderEnd(el, r) {
+  document.title = "EEG · Libenson";
+  el.className = "card hero " + KCLS[r.warm ? "warm" : r.kind]; el.dataset.seg = "";
+  const mins = focusDone(r, r.endAt);
+  el.innerHTML =
+    '<span class="kindtag">Session over · Ch ' + r.ch + "</span>" +
+    '<p class="job">' + (mins >= 5 ? "Nice. " + mins + " minutes with the book." : "Short one. It still counts as showing up.") + "</p>" +
+    '<label class="field">Where did you stop?<small>The heading or the figure. Next time starts right there.</small><input id="stopIn" autocomplete="off" placeholder="e.g. Bipolar vs referential montage"></label>' +
+    '<label class="toggle"><input type="checkbox" id="chDoneIn"> Chapter ' + r.ch + " is finished</label>" +
+    '<label class="field">One line to remember (optional)<textarea id="lineIn" placeholder="What clicked today"></textarea></label>' +
+    '<button type="button" class="go" id="saveBtn">Save session</button>' +
+    '<div class="btnrow"><button type="button" class="quiet" id="backBtn">Back to the timer</button><button type="button" class="quiet" id="dropBtn">Discard</button></div>';
+  $("saveBtn").onclick = () => saveRun($("stopIn").value, $("chDoneIn").checked, $("lineIn").value);
+  $("backBtn").onclick = () => { const x = S.run; if (x.pausedAt && x.endAt) { x.pausedMs += Date.now() - x.pausedAt; x.pausedAt = 0; } x.ending = false; x.endAt = 0; const p = runPos(x); if (p.over) x.segs.push({ t: "focus", min: 5 }); fired = runPos(x).i; setRun(x); P.keepAwake(); render(); };
+  let armed = 0;
+  $("dropBtn").onclick = e => { if (Date.now() - armed < 4000) { discardRun(); return; } armed = Date.now(); e.target.textContent = "Tap again to discard"; };
+}
+
+let cardCh = null, cardTimer = 0;
+function renderCard() {
+  const el = $("chcard");
+  if (document.activeElement && el.contains(document.activeElement) && document.activeElement.tagName !== "SELECT") return;   // typing: leave the card alone
+  const ch = cardCh || (S.run ? S.run.ch : curCh());
+  const n = S.notes[ch] || {};
+  el.style.setProperty("--chc", chColor(ch));
+  el.innerHTML =
+    '<div class="rowhead"><h2>Chapter card</h2><select id="cardPick" aria-label="Chapter">' + CH.map(c => '<option value="' + c[0] + '"' + (c[0] === ch ? " selected" : "") + ">Ch " + c[0] + "</option>").join("") + "</select></div>" +
+    '<div class="chhead"><span class="chnum">' + ch + '</span><span class="chtitle">' + esc(chTitle(ch)) + '<span class="ar" lang="ar">' + esc(chAr(ch)) + "</span></span></div>" +
+    '<label class="field">The one line<small>The chapter\'s main idea, in your own words.</small><textarea id="nKey">' + esc(n.key || "") + "</textarea></label>" +
+    '<label class="field">Mnemonic<small>Make it silly. Silly sticks.</small><textarea id="nMn">' + esc(n.mn || "") + "</textarea></label>" +
+    '<label class="field">بالعربي · the Arabic line<small>The hardest idea of the chapter, short, in Arabic.</small><textarea id="nAr" class="ar" dir="rtl" lang="ar">' + esc(n.ar || "") + "</textarea></label>" +
+    '<p class="saved" id="cardSaved"></p>';
+  $("cardPick").onchange = e => { cardCh = +e.target.value; renderCard(); };
+  ["nKey", "nMn", "nAr"].forEach(id => $(id).addEventListener("input", () => {
+    S.notes[ch] = { key: $("nKey").value, mn: $("nMn").value, ar: $("nAr").value, upd: Date.now() };
+    clearTimeout(cardTimer); cardTimer = setTimeout(() => { persist(); const s = $("cardSaved"); if (s) s.textContent = "Saved"; }, 600);
+  }));
+}
+
+function renderHabit() {
+  const el = $("habit"), today = study(), s = streak(), kept = S.sessions.length;
+  const thisMon = (() => { const d = dayDate(today); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return keyOf(d); })();
+  let start = addDays(thisMon, -35); if (start < WEEKS_FROM) start = WEEKS_FROM;
+  const rows = [];
+  for (let w = start; w <= addDays(thisMon, 7); w = addDays(w, 7)) {
+    let cells = "";
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(w, i), p = planFor(k), got = doneOn(k), kc = p ? KCLS[p.warm ? "warm" : p.kind] : "k-extra";
+      let st = "", txt = "";
+      if (got.length) { st = p ? "done" : "extra"; txt = p ? LETTER[p.kind] : "+"; }
+      else if (p) { txt = LETTER[p.kind]; st = isSkipped(k) ? "skip" : k === today ? "today" : k < today ? "missed" : "plan"; }
+      cells += '<span class="dc ' + kc + '" data-s="' + st + '" title="' + esc(dayName(k, true)) + (p ? " · " + KIND[p.kind].name : "") + '">' + (k === today && !txt ? "·" : txt) + "</span>";
+    }
+    rows.push('<div class="wk"><span class="wl">' + dayDate(w).toLocaleDateString(undefined, { month: "short", day: "numeric" }) + "</span>" + cells + "</div>");
+  }
+  el.innerHTML = '<h2>The habit</h2>' +
+    '<div class="streak"><b class="num">' + s + '</b><span>' + (s === 1 ? "session" : "sessions") + " kept in a row<small>" + (kept ? kept + " kept since you started" : "Your first one makes it 1.") + "</small></span></div>" +
+    '<div class="weeks"><div class="wk head"><span></span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>' + rows.join("") + "</div>" +
+    '<div class="legend"><span class="k-section"><i></i>S one section</span><span class="k-finish"><i></i>F finish chapter</span><span class="k-new"><i></i>N new chapter</span><span class="k-extra"><i></i>+ extra</span></div>' +
+    '<p class="note">"Not today" keeps your streak. A block that just passes by ends it, and the next session starts a new one.</p>';
+}
+
+function renderBook() {
+  const cur = curCh();
+  $("book").innerHTML = CH.map(([n, t, ar]) => {
+    const d = isDone(n), st = S.sessions.filter(s => s.ch === n).length, stop = lastStop(n);
+    return '<li data-done="' + (d ? 1 : 0) + '" data-cur="' + (n === cur ? 1 : 0) + '" style="--chc:' + chColor(n) + '"><i></i>' +
+      '<span class="t">' + n + ". " + esc(t) + '<span class="ar" lang="ar">' + esc(ar) + "</span>" + (stop && !d ? "<small>Stopped at: " + esc(stop) + "</small>" : "") + "</span>" +
+      '<span class="acts"><button type="button" data-done="' + n + '" aria-pressed="' + d + '">' + (d ? "Done ✓" : "Mark done") + "</button>" +
+      (!d && n !== cur ? '<button type="button" data-next="' + n + '">Study next</button>' : "") + "</span></li>";
+  }).join("");
+  $("book").querySelectorAll("[data-done]").forEach(b => { if (b.tagName !== "BUTTON") return; b.onclick = () => { const n = +b.dataset.done; S.chapters[n] = { done: !isDone(n), at: Date.now(), upd: Date.now() }; persist(); render(); }; });
+  $("book").querySelectorAll("[data-next]").forEach(b => b.onclick = () => { S.cur = +b.dataset.next; S.curUpd = Date.now(); persist(); cardCh = null; render(); });
+}
+
+function renderLog() {
+  const list = S.sessions.slice().reverse().slice(0, 40);
+  $("slist").innerHTML = list.length ? list.map(s => '<li><span><b>' + esc(dayName(s.day, true)) + "</b> · " + esc(KIND[s.kind] ? KIND[s.kind].name : s.kind) + " · Ch " + s.ch + " · " + s.min + " min" + (s.stop ? "<br><small>stopped at " + esc(s.stop) + "</small>" : "") + (s.line ? "<br><small>" + esc(s.line) + "</small>" : "") + '</span><button type="button" data-del="' + esc(s.id) + '">Delete</button></li>').join("")
+    : '<li><span class="note">Your sessions show up here.</span></li>';
+  $("slist").querySelectorAll("[data-del]").forEach(b => { let armed = 0; b.onclick = () => { if (Date.now() - armed < 4000) { S.gone[b.dataset.del] = Date.now(); S.sessions = S.sessions.filter(s => s.id !== b.dataset.del); persist(); render(); } else { armed = Date.now(); b.textContent = "Tap again"; } }; });
+}
+
+/* ---------- settings, backup ---------- */
+function initSettings() {
+  $("setFocus").value = String(S.settings.focus); $("setBrk").value = String(S.settings.brk);
+  $("setFocus").onchange = () => { S.settings.focus = +$("setFocus").value; S.setUpd = Date.now(); persist(); };
+  $("setBrk").onchange = () => { S.settings.brk = +$("setBrk").value; S.setUpd = Date.now(); persist(); };
+  P.renderBgSettings($("bgSet"), { note: "The chimes: a rising three-note call when a break starts, a falling one when it ends, the day melody when the session is over." });
+  $("exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: "step3-pacer-eeg", savedAt: new Date().toISOString(), eeg: S }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "eeg-libenson-" + P.todayKey(new Date()) + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $("importBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const j = JSON.parse(await f.text()); S = mergeEeg(S, j.eeg || j); persist(); render(); P.notice("Imported and merged.", "good"); } catch (err) { P.notice("That file could not be read.", "warn"); }
+    e.target.value = "";
+  };
+}
+
+function init() {
+  P.applyTheme(); P.renderNav("eeg");
+  P.renderBreak($("breakBand"));
+  initSettings();
+  $("installNote").hidden = P.standalone();
+  if (S.run && !S.run.ending) { fired = runPos(S.run).i; P.keepAwake(); P.bg.runStart("EEG · " + KIND[S.run.kind].name); }
+  P.live.bind({
+    type: "eeg", noun: "EEG session", statusEl: $("liveStatus"), get: () => S, idOf: s => s && s.v,
+    active: () => !!S.run,
+    merge: remote => {
+      const before = canon(S), m = mergeEeg(S, remote), runWas = S.run && S.run.id;
+      const differs = canon(m) !== canon(remote);
+      if (canon(m) !== before) {
+        S = m; P.writeJSON(KEY, S);
+        if (S.run && S.run.id !== runWas) { fired = runPos(S.run).i; P.notice("Picked up the EEG session from your other device.", "good"); }
+        render();
+      }
+      return { differs };
+    },
+    pulled: () => {}, apply: () => {}
+  });
+  liveReady = true;
+  setInterval(tick, 250);
+  let lastDay = study();
+  setInterval(() => { if (study() !== lastDay) { lastDay = study(); render(); } }, 60000);
+  render();
+  /* a small hook for the automated checks */
+  window.__eeg = { state: () => S, plan: planFor, streak, merge: mergeEeg, shift: sec => { if (S.run) { S.run.startAt -= sec * 1000; persist(); tick(); render(); } }, set: s => { S = norm(s); persist(); render(); } };
+}
+init();
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); }); }
+})();
+</script>
+</body>
+</html>

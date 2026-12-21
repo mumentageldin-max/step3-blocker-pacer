@@ -3,7 +3,7 @@
    Holds the pacer's upcoming events while the page is hidden and shows them as notifications (best effort:
    the browser may stop an idle worker, so the page re-checks on return). Bump VERSION whenever a page changes
    so installed copies pick up the update. */
-const VERSION = "pacer-v34";
+const VERSION = "pacer-v35";
 const FONT_CACHE = "pacer-fonts";
 const SHELL = [
   "./",
@@ -13,12 +13,14 @@ const SHELL = [
   "./stats.html",
   "./ccs.html",
   "./template.html",
+  "./eeg.html",
   "./shared.css",
   "./shared.js",
   "./manifest.webmanifest",
   "./manifest-review.webmanifest",
   "./manifest-ccs.webmanifest",
   "./manifest-day.webmanifest",
+  "./manifest-eeg.webmanifest",
   "./fellow.html",
   "./manifest-fellow.webmanifest",
   "./icons/icon-192.png",
@@ -37,6 +39,10 @@ const SHELL = [
   "./icons/day-512.png",
   "./icons/day-maskable-512.png",
   "./icons/day-apple-touch-icon.png",
+  "./icons/eeg-192.png",
+  "./icons/eeg-512.png",
+  "./icons/eeg-maskable-512.png",
+  "./icons/eeg-apple-touch-icon.png",
   "./icons/fellow-192.png",
   "./icons/fellow-512.png",
   "./icons/fellow-maskable-512.png",
