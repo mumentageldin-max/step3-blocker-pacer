@@ -3,11 +3,16 @@
    Holds the pacer's upcoming events while the page is hidden and shows them as notifications (best effort:
    the browser may stop an idle worker, so the page re-checks on return). Bump VERSION whenever a page changes
    so installed copies pick up the update. */
-const VERSION = "pacer-v35";
+const VERSION = "pacer-v36";
 const FONT_CACHE = "pacer-fonts";
 const SHELL = [
   "./",
   "./index.html",
+  "./home.html",
+  "./app.css",
+  "./app.js",
+  "./eeg-core.js",
+  "./fellow-core.js",
   "./day.html",
   "./review.html",
   "./stats.html",
