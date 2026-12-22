@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Fellowship</title>
+<meta name="description" content="One app: the fellowship day and the EEG book up front, the page I'm on, and every Step 3 pacer in one block at the end.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12151c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fellowship">
+<link rel="manifest" href="./manifest-fellow.webmanifest">
+<link rel="icon" href="./icons/fellow-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/fellow-apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Noto+Naskh+Arabic:wght@600&display=swap">
+<link rel="stylesheet" href="./app.css">
+<style>
+/* Home: two big doors (Fellowship, EEG), the page I'm on, then everything Step 3 folded into one block at the very end.
+   Each door says the one thing to do there now. Nothing here counts what is left of the book. */
+:root{color-scheme:light;--bg:#fff;--card:#f4f6fa;--line:#dfe4ec;--ink:#141821;--soft:#566072}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151c;--card:#1b202b;--line:#2f3748;--ink:#f1f4f9;--soft:#a9b2c2}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151c;--card:#1b202b;--line:#2f3748;--ink:#f1f4f9;--soft:#a9b2c2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:600 19px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:6px 14px;flex-wrap:wrap;padding-top:14px}
+h1{font-size:28px;line-height:1.15;margin:0;font-weight:900}
+.sync{font-size:15px;color:var(--soft)}
+.sync.ok::before{content:"● ";color:#00a862}.sync.bad::before{content:"● ";color:#e5484d}
+button,.btn{font:800 20px/1.2 Nunito,system-ui,sans-serif;min-height:56px;border-radius:16px;border:0;padding:10px 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+button:active,.btn:active{transform:scale(.96)}
+.ask{width:100%;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.ask:focus-visible,details.step3 a:focus-visible,summary:focus-visible{outline:3px solid #7c3aed;outline-offset:3px}
+
+.doors{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.door{border-radius:28px;padding:20px;color:#fff;display:flex;flex-direction:column;gap:10px}
+.door.f{background:linear-gradient(140deg,#c2410c,#c81e5b)}
+.door.e{background:linear-gradient(140deg,#0f766e,#1d5fd6)}
+.door h2{margin:0;font-size:24px;line-height:1.2;font-weight:900}
+.door h2 a{color:inherit;text-decoration:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.door h2 a::after{content:"›";font-size:34px;line-height:1}
+.door .big{margin:0;font-size:32px;line-height:1.1;font-weight:900;text-wrap:balance;overflow-wrap:anywhere}
+.door p{margin:0}
+.door .lab{font-size:18px;font-weight:800}
+.door .sub{font-size:18px;line-height:1.35}
+.door .ar{display:block;font-family:"Noto Naskh Arabic",serif;font-size:20px;direction:rtl;text-align:right;margin-top:4px}
+.track{height:14px;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
+.track b{display:block;height:100%;border-radius:9px;background:#fff;transition:width .5s}
+.clock{font-size:58px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:10px;margin-top:auto;padding-top:6px}
+.acts>*{flex:1 1 0;padding:10px 12px;text-align:center}
+.main{background:#fff;color:#141821}
+.alt{background:rgba(0,0,0,.24);color:#fff}
+.door :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:14px}
+
+details.step3{border-radius:24px;background:var(--card);border:2px solid var(--line);padding:4px 18px}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:68px;font-size:23px;font-weight:900}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:34px;line-height:1;color:var(--soft)}
+details[open]>summary::after{content:"–"}
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:12px;padding:6px 0 18px}
+.pads a{min-height:88px;border-radius:18px;padding:12px;background:var(--p);color:#fff;text-decoration:none;font-size:19px;line-height:1.15;font-weight:900;display:grid;align-content:center;justify-items:center;text-align:center;gap:4px}
+.pads i{font-style:normal;font-size:28px;line-height:1}
+.pads a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:no-preference){.door.pop{animation:pop .5s ease-out}@keyframes pop{40%{transform:scale(1.03)}}}
+</style>
+</head>
+<body data-app="home">
+<main class="wrap">
+  <header><h1 id="hello">My Fellowship</h1><span class="sync" id="sync">This device only</span></header>
+  <button type="button" class="ask" id="ask">🔊 What do I do now?</button>
+  <div class="doors">
+    <section class="door f" id="doorF" aria-label="My Fellowship"></section>
+    <section class="door e" id="doorE" aria-label="EEG"></section>
+  </div>
+  <section id="spot"></section>
+  <button type="button" class="ask" id="notif" hidden>🔔 Turn on reminders</button>
+
+  <details class="step3" id="step3">
+    <summary>📚 Step 3 pacer</summary>
+    <div class="pads">
+      <a href="./day.html" style="--p:#33475b"><i aria-hidden="true">☀️</i>Day</a>
+      <a href="./index.html" style="--p:#2458d6"><i aria-hidden="true">⏱️</i>Block</a>
+      <a href="./review.html" style="--p:#7a3db8"><i aria-hidden="true">🔍</i>Block review</a>
+      <a href="./ccs.html" style="--p:#b4570f"><i aria-hidden="true">🩺</i>CCS case</a>
+      <a href="./ccs.html#review" style="--p:#b4307e"><i aria-hidden="true">📝</i>CCS review</a>
+      <a href="./stats.html" style="--p:#4a5b6d"><i aria-hidden="true">📊</i>Stats and sync</a>
+    </div>
+  </details>
+</main>
+
+<script src="./shared.js"></script>
+<script src="./eeg-core.js"></script>
+<script src="./fellow-core.js"></script>
+<script src="./app.js"></script>
+<script>
+(() => {
+"use strict";
+const P = window.Pacer, E = window.EegCore, F = window.FellowCore, $ = id => document.getElementById(id), esc = P.esc;
+P.applyTheme();
+
+/* ---------- the EEG state: the same saved copy and the same sync slot as the EEG page ---------- */
+let S = E.norm(P.readJSON(E.KEY, null)), live = false;
+const persist = () => { S.updatedAt = Date.now(); P.writeJSON(E.KEY, S); if (live) P.live.touch(); };
+
+/* draw only what changed, so a button under a finger is never swapped out by the clock */
+const last = {};
+function put(id, html) { if (last[id] === html) return false; last[id] = html; $(id).innerHTML = html; return true; }
+
+/* ---------- Fellowship: what is on now, and Done ---------- */
+function nowF() {
+  const d = F.day0(), p = F.plan(d), nm = F.nowMin(); let i = -1;
+  p.L.forEach((x, j) => { if (x.t <= nm) i = j; });
+  const started = i >= 0; i = Math.max(0, i);
+  return { d, c: p.L[i], n: p.L[i + 1], nm, started, done: (F.S.ticks[F.ymd(d)] || []).includes(p.L[i].id) };
+}
+let curF = null;
+function drawF() {
+  const x = nowF(), c = x.c, left = Math.max(0, c.end - x.nm);
+  const changed = put("doorF", '<h2><a href="./fellow.html">🏥 My Fellowship</a></h2>' +
+    '<p class="lab">' + (x.started ? "Now" : "First up") + " · " + F.fmt(c.t) + (x.started ? ' · <span id="leftF"></span>' : "") + "</p>" +
+    '<p class="big">' + c.title + "</p>" +
+    (x.started ? '<div class="track"><b id="barF"></b></div>' : "") +
+    (x.n ? '<p class="sub">Next, ' + F.fmt(x.n.t) + ": <b>" + x.n.title + "</b></p>" : "") +
+    '<div class="acts"><button type="button" class="main" id="doneF">' + (x.done ? "✓ Done" : "Done ✓") + '</button><a class="btn alt" href="./fellow.html">My day</a></div>');
+  if (changed) $("doneF").onclick = e => { const y = nowF(); if (y.done) return; F.tick(y.d, y.c.id, true); F.chime("done"); window.App.burst(e.currentTarget); drawF(); };
+  if (x.started) { $("leftF").textContent = Math.ceil(left) + " min left"; $("barF").style.width = (c.end > c.t ? left / (c.end - c.t) * 100 : 0) + "%"; }
+  if (curF && curF !== c.id) { const el = $("doorF"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  curF = c.id;
+}
+
+/* ---------- EEG: the running timer, today's block, or the next one ---------- */
+function nowE() {
+  const r = S.run, today = E.study(), ch = E.curCh(S);
+  if (r) { const p = E.runPos(r); return r.ending || p.over ? { m: "end", ch: r.ch } : { m: "run", ch: r.ch, p, paused: !!r.pausedAt, seg: r.pausedAt ? "Paused" : p.seg.t === "break" ? "Break. Stand up." : p.seg.t === "recap" ? "Chapter card" : "Focus. Read." }; }
+  const p = E.planFor(today), done = S.sessions.some(s => s.day === today), sk = S.skips[today], off = !!(sk && sk.on);
+  if (p && !done && !off) return { m: "today", ch, plan: p };
+  return { m: "next", ch, done, nx: E.nextPlan(E.addDays(today, 1)) };
+}
+const kindName = p => p.warm ? "Warm-up + new chapter" : E.KIND[p.kind].name;
+function drawE() {
+  const x = nowE(), stop = E.lastStop(S, x.ch); let mid, btn;
+  const chap = '<p class="sub">Chapter ' + x.ch + " · " + esc(E.chTitle(x.ch)) + '<span class="ar" lang="ar">' + esc(E.chAr(x.ch)) + "</span></p>";
+  if (x.m === "run") { mid = '<p class="lab">' + x.seg + '</p><p class="clock" id="clockE" role="timer"></p><p class="sub">Chapter ' + x.ch + "</p>"; btn = "Back to my timer"; }
+  else if (x.m === "end") { mid = '<p class="big">Session over. Nice work.</p><p class="sub">Save it in one tap.</p>'; btn = "Save my session"; }
+  else if (x.m === "today") { mid = '<p class="lab">Today · ' + E.clockOf(x.plan.at) + " · " + x.plan.min + ' min</p><p class="big">' + kindName(x.plan) + "</p>" + chap; btn = "Start reading"; }
+  else { mid = (x.done ? '<p class="lab">✓ Today\'s reading is done</p>' : "") + (x.nx ? '<p class="lab">Next · ' + esc(E.dayName(x.nx.key, true)) + " · " + E.clockOf(x.nx.plan.at) + '</p><p class="big">' + kindName(x.nx.plan) + "</p>" : '<p class="big">Read when you like</p>') + chap; btn = "Open EEG"; }
+  if (stop && (x.m === "today" || x.m === "next")) mid += '<p class="sub">You stopped at: <b>' + esc(stop) + "</b></p>";
+  put("doorE", '<h2><a href="./eeg.html">🧠 EEG</a></h2>' + mid + '<div class="acts"><a class="btn main" href="./eeg.html">' + btn + "</a></div>");
+  if (x.m === "run") $("clockE").textContent = P.fmt(Math.ceil(x.p.left));
+}
+
+/* ---------- the page I'm on ---------- */
+const spot = E.spot($("spot"), { get: () => S, save: () => { persist(); drawE(); } });
+
+function draw() {
+  const h = new Date().getHours();
+  $("hello").textContent = (h < 4 || h >= 17 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon");
+  drawF(); drawE(); spot.draw();
+}
+
+/* ---------- one voice button: the one thing to do now ---------- */
+$("ask").onclick = () => {
+  const f = nowF(), e = nowE(), pg = E.pageNow(S);
+  let t = (f.started ? "Right now: " : "First up: ") + f.c.title + ". " + f.c.note;
+  if (f.n) t += " Next, at " + F.fmt(f.n.t).replace(":00", "") + ": " + f.n.title + ".";
+  if (e.m === "run") t += " Your EEG timer is running.";
+  else if (e.m === "today") t += " EEG today, at " + E.clockOf(e.plan.at).replace(":00", "") + ". " + kindName(e.plan) + ", chapter " + e.ch + (pg ? ", page " + pg : "") + ".";
+  else if (pg) t += " In the EEG book, you are on page " + pg + ".";
+  F.say(t);
+};
+
+/* ---------- reminders, sync, coming back ---------- */
+const canNotify = () => { try { return !!window.Notification && Notification.permission === "default"; } catch (e) { return false; } };
+$("notif").hidden = !canNotify();
+$("notif").onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} $("notif").hidden = !canNotify(); F.chime("start"); };
+F.onStatus = (text, cls) => { $("sync").textContent = text; $("sync").className = cls; };
+F.onChange = drawF;
+const reload = () => { S = E.norm(P.readJSON(E.KEY, null)); draw(); };
+window.addEventListener("storage", e => { if (e.key === E.KEY) reload(); });
+window.addEventListener("pageshow", e => { if (e.persisted) reload(); });
+document.addEventListener("visibilitychange", () => { F.resched(); if (!document.hidden) { F.pull(); draw(); } });
+P.live.bind({
+  type: "eeg", noun: "EEG session", statusEl: null, get: () => S, idOf: s => s && s.v, active: () => !!S.run,
+  merge: remote => {
+    const m = E.merge(S, remote), differs = E.canon(m) !== E.canon(remote);
+    if (E.canon(m) !== E.canon(S)) { S = m; P.writeJSON(E.KEY, S); draw(); }
+    return { differs };
+  },
+  pulled: () => {                                          // a change saved just before leaving another page of the app still gets out
+    const s = (P.live.peek() || {}).eeg;
+    if (s && s.state && s.deviceId === P.device().id && E.canon(s.state) !== E.canon(S)) P.live.touch();
+  }, apply: () => {}
+});
+live = true;
+
+/* ---------- the Step 3 block: closed until asked for ---------- */
+function step3() {
+  const on = location.hash === "#step3"; if (on) $("step3").open = true;
+  document.querySelectorAll(".appbar a").forEach(a => { if (a.dataset.t === (on ? "step3" : "home")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (on) $("step3").scrollIntoView({ block: "start" });
+}
+window.addEventListener("hashchange", step3);
+document.querySelector(".appbar").addEventListener("click", e => {
+  const a = e.target.closest("a"); if (!a) return;
+  if (a.dataset.t === "home") { e.preventDefault(); history.replaceState(null, "", "./home.html"); step3(); window.scrollTo({ top: 0 }); }
+  else if (a.dataset.t === "step3" && location.hash === "#step3") { e.preventDefault(); step3(); }
+});
+
+if ("serviceWorker" in navigator) window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+draw(); step3(); F.pull();
+setInterval(() => { if (S.run) drawE(); }, 1000);
+setInterval(() => { draw(); F.check(); }, 15000);
+setInterval(() => { if (!document.hidden) F.pull(); }, 120000);
+})();
+</script>
+</body>
+</html>

@@ -1,9 +1,9 @@
 {
-  "name": "Fellow Day",
-  "short_name": "Fellow Day",
-  "description": "The epilepsy fellowship day, one block at a time: a big Now card, a visual timer, a Done button, reminders and family time.",
+  "name": "My Fellowship",
+  "short_name": "Fellowship",
+  "description": "One app: the fellowship day and the EEG book up front, the page I'm on, and every Step 3 pacer in one block at the end.",
   "id": "./fellow.html",
-  "start_url": "./fellow.html",
+  "start_url": "./home.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

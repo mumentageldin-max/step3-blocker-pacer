@@ -1,8 +1,14 @@
-# Step 3 Pacer — Day, Block, Review, CCS, Stats and EEG · Libenson
+# My Fellowship — Fellowship, EEG, and the Step 3 Pacer
+
+**One app since Dec 22, 2026** (`home.html`). Home shows two big doors, **My Fellowship** (`fellow.html`: what is on now, minutes left, Done) and **EEG** (`eeg.html`: the running timer, today's block or the next one). Under them is **I'm on page**, a bookmark for the Libenson book (− / + or type it; saves by itself; also on the EEG page and in its end-of-session form; no totals). Last comes one folded **Step 3 pacer** block with Day, Block, Block review, CCS case, CCS review and Stats. A bar at the bottom of Home, Fellowship and EEG switches between them; the Step 3 pages have a "My Fellowship" button in their menu.
+
+- `fellow-core.js` and `eeg-core.js` hold the plan, the saved state and the merge for each half, used by Home and by the full page. `app.js` / `app.css` hold the bar and the page card.
+- Saved data did not move: same storage keys, same gist files. The page bookmark is `page` / `pageUpd` in the EEG state.
+- `manifest-fellow.webmanifest` keeps its id, so an installed Fellow Day becomes this app and opens on Home.
 
 **New, Dec 2026: Fellow Day** (`fellow.html`) — the epilepsy fellowship day as one big Now card (what to do, a shrinking time pie, Done), Next, and the whole day: wake-up and bathroom routine, leave-by alarms, pre-rounding, rounds by the week's EEG attending, clinic, family time, the kids' week, Libenson slots, and the bedtime fiber / MiraLAX. Its own install icon; settings and ticks sync through the same gist token (file `fellowship-day.json`). Reminders while the app is open or in the background; Google Calendar carries the fixed alarms to every device and the Galaxy Watch.
 
-Six pages, one installable app:
+The pages:
 
 - **EEG · Libenson** (`eeg.html`, since Dec 6, 2026) — the study pacer for Libenson, *Practical Approach to Electroencephalography*, 2nd ed. (14 chapters, titles as Elsevier lists them, each with a short Arabic line). Built the way the Step 3 plan worked: the same thing at the same time, and nothing that counts what is left (no pages left, no percent, no finish date).
   - **Today's session** comes from the study blocks on the calendar (Dec 12, 2026 to Jun 30, 2027): Tue · Wed · Thu 8:00–8:30 PM = *one section* (amber), Mon 2:00–3:30 PM = *finish the chapter* (violet), every other Saturday 9:00–11:30 AM from Dec 12 (the weekends off) = *new chapter* (teal). Dec 12 starts with a 20-minute skim of chapters 1–2, then chapter 3. The card names the chapter, where the last session stopped, and a two-minute way to start. **Not today** sets a block aside without breaking the streak; an **extra session** (15 · 30 · 60 min) on any other day counts too.
